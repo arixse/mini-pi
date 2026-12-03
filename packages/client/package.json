@@ -18,7 +18,7 @@
     "test": "tsx --test \"src/**/*.test.ts\"",
     "e2e:ui": "npm run build:web && tsx --test \"e2e-ui/*.test.ts\""
   },
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MIT",
   "dependencies": {
     "express": "^5.2.1"
   },

@@ -26,7 +26,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MIT",
   "packageManager": "pnpm@10.17.0",
   "type": "module",
   "dependencies": {},

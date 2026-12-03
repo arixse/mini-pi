@@ -152,10 +152,10 @@ Release**：工作流发现它已存在，只补附件，不会覆盖你写的�
 - `package.json`
 
 `LICENSE` 并不在 `files` 白名单里，是 npm 自动带上的（它和 `README` 同属 npm
-的固定保留文件）。这点不能想当然：`package.json` 的 `license` 写的是
-`SEE LICENSE IN LICENSE`，条款全在那个文件里，一旦它没进包，用户装完就只剩
-一句指向虚空的声明。发布 workflow 因此在预检里加了 `test -f "$PKG_DIR/LICENSE"`
-把它钉死。
+的固定保留文件）。这点不能想当然：MIT 要求分发时随附版权声明与许可全文，
+`package.json` 里的 `"license": "MIT"` 只是给 registry 与合规扫描看的一个标识，
+声明本身全在那个文件里。文件一旦没进包，用户装完就只剩三个字母。发布 workflow
+因此在预检里加了 `test -f "$PKG_DIR/LICENSE"` 把它钉死。
 
 **不带 `src`**：`mini-pi-cli.cjs` 是自包含 bundle，运行时不需要 TypeScript 源码。
 `src` 只服务于仓库内开发用的 `bin/mini-pi.js`（走 tsx 跑源码），

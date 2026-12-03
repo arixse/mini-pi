@@ -199,59 +199,51 @@ describe("README 作为文档入口", () => {
 });
 
 describe("许可声明", () => {
-  it("package.json 的 license 指向的许可文件确实存在", () => {
-    // "SEE LICENSE IN LICENSE" 是 SPDX 对非标准许可的标准写法：
-    // 它把条款外置到文件里，于是 meta 与文件必须成对存在，缺一个就等于没有许可
-    const pkg = JSON.parse(repoFile("package.json")) as { license?: string };
-    assert.strictEqual(pkg.license, "SEE LICENSE IN LICENSE");
+  it("四个 package.json 的 license 都是 MIT，且 LICENSE 文件存在", () => {
+    // npm 与 GitHub 都按 SPDX 标识判断许可，只改一处会让下游的合规扫描
+    // 得出不同结论（根仓库看 MIT、实际发布的 CLI 包却是别的条款）
+    for (const file of [
+      "package.json",
+      "packages/cli/package.json",
+      "packages/client/package.json",
+      "packages/core/package.json",
+    ]) {
+      const pkg = JSON.parse(repoFile(file)) as { license?: string };
+      assert.strictEqual(pkg.license, "MIT", `${file} 的 license 应为 MIT`);
+    }
     assert.ok(existsSync("LICENSE"), "license 字段指向 LICENSE，但文件不存在");
   });
 
-  it("许可文本必须写明对外商业化需授权，并且不是 ISC", () => {
-    // 这是本项目唯一的差异化条款：只在 README 里口头声明、许可正文里不写，
-    // 拿到 LICENSE 的人就看不到限制，等于没有限制
+  it("LICENSE 是逐字未改的 MIT 正文", () => {
+    // MIT 的法律效力来自原文：删掉担保免责、或把「保留所有权利」之类的
+    // 旧限制混回来，就不再是 OSI 认可的那份许可，下游也不认
     const text = repoFile("LICENSE");
-    assert.ok(text.length > 0, "应能读到 LICENSE");
-    for (const keyword of ["书面授权", "保留所有权利", "销售"]) {
-      assert.ok(text.includes(keyword), `LICENSE 应写明「${keyword}」`);
+    for (const keyword of [
+      "MIT License",
+      "Permission is hereby granted, free of charge",
+      "The above copyright notice and this permission notice shall be included",
+      'THE SOFTWARE IS PROVIDED "AS IS"',
+    ]) {
+      assert.ok(text.includes(keyword), `LICENSE 应包含 MIT 原文「${keyword}」`);
     }
     assert.ok(
-      !/ISC License|MIT License|Apache License/i.test(text),
-      "LICENSE 不应混入其它标准许可的正文",
+      !/保留所有权利|需事先获得书面授权|source-available/.test(text),
+      "LICENSE 不应残留旧许可的限制条款",
     );
   });
 
-  it("公司或机构的经营活动内部使用无需授权，README 与 LICENSE 口径一致", () => {
-    // 口径不一致是这类文档最容易出的问题：LICENSE 放宽了而 README 的表格没跟上，
-    // 读者会照着旧表格去申请授权，或者反过来以为可以随便对外卖
-    const license = repoFile("LICENSE");
-    assert.ok(license.includes("内部使用"), "LICENSE 应写明内部使用的边界");
-    assert.ok(license.includes("无需授权"), "LICENSE 应写明内部使用无需授权");
-    assert.ok(
-      !license.includes("内部使用亦属商业使用"),
-      "LICENSE 不应再声明内部使用属于商业使用",
-    );
-
-    const row = repoFile("README.md")
-      .split("\n")
-      .find((line) => line.includes("公司或机构的经营活动内部使用"));
-    if (row === undefined) {
-      assert.fail("README 的许可表格应保留「公司或机构的经营活动内部使用」一行");
-    }
-    assert.ok(
-      /\|\s*否\s*\|\s*$/.test(row),
-      `README 应把内部使用标为「否」，实际：${row}`,
-    );
-  });
-
-  it("README 的许可章节链接到 LICENSE，许可正文说明它不是 OSI 开源许可", () => {
+  it("README 的许可章节以 MIT 呈现并链接到 LICENSE", () => {
+    // README 是产品入口：这里还写着「对外商业化需授权」，读者就不会按
+    // MIT 去用，条款改了等于没改
     const readme = repoFile("README.md");
-    assert.ok(readme.includes("[LICENSE](LICENSE)"), "README 应链接到 LICENSE 全文");
-    // README 不再重复这段说明，但条款正文必须写清：对外商业化需授权就不是
-    // OSI 认可的开源，否则拿到 LICENSE 的人会按开源来选型
+    const at = readme.indexOf("## 许可");
+    assert.ok(at >= 0, "README 应有「许可」章节");
+    const section = readme.slice(at);
+    assert.ok(section.includes("MIT"), "README 的许可章节应写明 MIT");
+    assert.ok(section.includes("](LICENSE)"), "README 应链接到 LICENSE 全文");
     assert.ok(
-      repoFile("LICENSE").includes("source-available"),
-      "LICENSE 应说明本项目属于 source-available 而非开源许可",
+      !section.includes("需获得授权") && !section.includes("商业授权"),
+      "README 不应残留「对外商业化需授权」的旧口径",
     );
   });
 

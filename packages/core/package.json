@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "tsx --test --test-concurrency=4 \"src/**/*.test.ts\""
   },
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "MIT",
   "devDependencies": {
     "@anthropic-ai/sdk": "^0.125.0",
     "@types/node": "^26.3.0",
