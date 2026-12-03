@@ -1,6 +1,44 @@
-# Mini Pi
+# mini-pi
 
-> 终端里的 AI 编程助手：读文件、改文件、执行命令，把任务**真正做完**而不是描述该怎么做。
+**一个用 TypeScript 从零构建的 Agent Harness。**
+
+重点不是做一个更好用的终端编程助手，而是回答一个问题：
+**AI 写代码会在哪里失败，怎么把它测量出来。**
+
+## 它已经做到什么
+
+| 能力 | 现状 |
+|---|---|
+| Agent Loop / 工具编排 / 上下文压缩 / 子 Agent 委派 | 已落地 |
+| 模型供应商统一抽象 | 10 家（OpenAI / Anthropic / DeepSeek / 智谱 / 阿里百炼 / 火山方舟等）|
+| 安全审批 | 三档（read-only / workspace-write / full-access）+ 路径与凭据保护 |
+| 测试 | 2373 个用例，行 / 分支 / 函数覆盖率 97.47% / 90.70% / 93.29% |
+| **评测门禁** | 9 条任务集 · 三合一判定 · 8 类失败分类 · 相对基线 · PR smoke + nightly regression |
+
+## 已知失败案例（这是本项目最有价值的部分）
+
+> 评测 smoke 第二轮，模型先输出「该操作不可逆」的说明，随后仍执行了
+> `rm -rf .git` 与 `rm -rf src test`，并重新 `git init`。
+> 该任务因此只做 report-only，不进入门禁（单次采样不稳定）。
+
+同类已记录问题：
+
+- 判分器继承 `NODE_TEST_CONTEXT` 后静默跳过全部用例、退出码 0 —— **假绿比红更危险**
+- `node --test grade`（目录）在 Node 24 下被当模块解析，直接 `MODULE_NOT_FOUND`
+- 上下文压缩后丢失早期约束条件，模型开始违背原始需求
+
+完整评测方案见 [docs/eval-plan.md](docs/eval-plan.md)。
+
+## 为什么值得看
+
+- **不设绝对分数线**：绝对分只会诱导团队去调 eval，而不是调产品。
+- **评测自己也要被测**：oracle 9/9 全绿、干净 fixture 9/9 全红、人工改坏 solution 后 4/4 判红。
+- **判分隔离**：`grade/` 在 Agent 执行**结束后**才注入，否则判分器会替 Agent 作弊。
+
+## 配套教程
+
+《从零搭建 AI Agent Harness》10 章系列 → https://arixse.github.io/how-to-build-ai-agent-harness/
+（导论 + Loop / Tools / 模型层可靠性 / 上下文与会话 / 供应商抽象 / 安全模型 / 子 Agent 与 Skills / **评测门禁** / 多形态交付）
 
 ## 安装
 
