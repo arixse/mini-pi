@@ -19,7 +19,7 @@
 ## AI 写代码会在哪里失败
 
 按「出错方式」分类，而不是按代码模块。每一行都是本仓库真实发生过的事件，
-出处见 `notes/` 与 `DECISIONS.md`；展开、解法与防复发门禁见 [改造方案](docs/repositioning-plan.md)。
+展开、解法与防复发门禁见 [改造方案](docs/repositioning-plan.md)，复现方式见 [评测方案](docs/eval-plan.md)。
 
 | # | 失败模式 | 一句话症状 | 真实案例（举一） |
 |---|---|---|---|
@@ -43,9 +43,9 @@
 |---|---|
 | 看这个仓库为什么不是产品、九类失败与解法 | [改造方案](docs/repositioning-plan.md) |
 | 亲手把失败跑出来 | [评测方案](docs/eval-plan.md) |
-| 看每条取舍「为什么不是另一个做法」 | `DECISIONS.md`（本地） |
-| 看 254 次提交的田野记录 | `notes/`（本地，未随仓库分发） |
+| 看关键取舍「为什么不是另一个做法」 | [改造方案](docs/repositioning-plan.md) 的「拍板结果」一节 |
 | 看 CLI 行为的权威口径 | [CLI 交互文档](docs/cli-interaction.md) |
+| 看完整开发与决策历史 | `git log`（仓库自带，提交信息含取舍理由） |
 
 ## 为什么值得看
 
