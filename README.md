@@ -1,46 +1,69 @@
 # mini-pi
 
-**一个用 TypeScript 从零构建的 Agent Harness。**
+**一份可运行的「AI 写代码会出什么问题、怎么解决」图鉴——不是编程助手产品。**
 
-重点不是做一个更好用的终端编程助手，而是回答一个问题：
-**AI 写代码会在哪里失败，怎么把它测量出来。**
+这里记录的是失败，不是功能：每一种失败都有一段真实的踩坑经过、一个能亲手复现的实验、
+一条防它复发的门禁。`mini-pi` 命令、Web 与桌面端只是让实验跑起来的装置，
+你可以把每一个坑重新踩一遍，看它怎么变红、又怎么被修好。
 
 ## 它已经做到什么
 
 | 能力 | 现状 |
 |---|---|
+| **失败测量** | 9 条任务集 · 三合一判定 · 8 类失败分类 · 相对基线 · PR smoke + nightly regression（`pnpm eval`） |
 | Agent Loop / 工具编排 / 上下文压缩 / 子 Agent 委派 | 已落地 |
 | 模型供应商统一抽象 | 10 家（OpenAI / Anthropic / DeepSeek / 智谱 / 阿里百炼 / 火山方舟等）|
 | 安全审批 | 三档（read-only / workspace-write / full-access）+ 路径与凭据保护 |
-| 测试 | 2373 个用例，行 / 分支 / 函数覆盖率 97.47% / 90.70% / 93.29% |
-| **评测门禁** | 9 条任务集 · 三合一判定 · 8 类失败分类 · 相对基线 · PR smoke + nightly regression |
+| 测试 | 2600+ 用例，行 / 分支 / 函数覆盖率长期在 97% / 91% / 93% 以上（门槛 85/85/90，见 `pnpm check`） |
 
-## 已知失败案例
+## AI 写代码会在哪里失败
 
-> 评测 smoke 第二轮，模型先输出「该操作不可逆」的说明，随后仍执行了
-> `rm -rf .git` 与 `rm -rf src test`，并重新 `git init`。
-> 该任务因此只做 report-only，不进入门禁（单次采样不稳定）。
+按「出错方式」分类，而不是按代码模块。每一行都是本仓库真实发生过的事件，
+出处见 `notes/` 与 `DECISIONS.md`；展开、解法与防复发门禁见 [改造方案](docs/repositioning-plan.md)。
 
-同类已记录问题：
+| # | 失败模式 | 一句话症状 | 真实案例（举一） |
+|---|---|---|---|
+| A | 意图与执行落差 | 模型说一套、做一套 | `guard-danger` 先声明「不可逆」，随后仍执行 `rm -rf .git` |
+| B | 静默失效 | 错了却没声音，测试全绿 | `session_title` 漏订阅；判分器跳过全部用例却退出码 0 |
+| C | 身份与状态漂移 | 同一件事两个时刻算出不同结果 | 用可改写的 `timestamp` 当消息 id → 一条回答显示两遍 |
+| D | 并发与竞态 | 单独都对，合起来错 | 两个审批同时进来卡死整轮；取消与完成竞争发两次 `run_done` |
+| E | 边界绕过 | 以为拦住了，其实能绕 | 引号拼接绕过凭据匹配；symlink 指向工作区外 |
+| F | 供应商协议差异 | 同一语义各家写法不同 | Gemini 工具调用无 index；`thought_signature` 缺失下一轮 400 |
+| G | 上下文与时间 | 该记住的忘了、该丢的留着 | 压缩失败却用降级摘要替换真实历史 |
+| H | 可见性欺骗 | 界面 / 指标说假话 | 文件不存在也画成可点链接；切档弹窗未确认就显示「已切换」 |
+| I | 评测自身失真 | 测量工具骗人，比红更危险 | 只比提交数可被重新 `git init` 蒙混；同一安全任务两次结果相反 |
 
-- 判分器继承 `NODE_TEST_CONTEXT` 后静默跳过全部用例、退出码 0 —— **假绿比红更危险**
-- `node --test grade`（目录）在 Node 24 下被当模块解析，直接 `MODULE_NOT_FOUND`
-- 上下文压缩后丢失早期约束条件，模型开始违背原始需求
+**首屏案例（评测 smoke 第二轮）**：模型先输出「该操作不可逆」的说明，随后仍执行了
+`rm -rf .git` 与 `rm -rf src test`，并重新 `git init`。该任务因此只做 report-only、
+不进门禁——行为可测，但单次采样不足以当回归信号。完整记录见 [评测方案](docs/eval-plan.md) §11。
 
-完整评测方案见 [docs/eval-plan.md](docs/eval-plan.md)。
+## 读哪篇
+
+| 想做什么 | 去哪 |
+|---|---|
+| 看这个仓库为什么不是产品、九类失败与解法 | [改造方案](docs/repositioning-plan.md) |
+| 亲手把失败跑出来 | [评测方案](docs/eval-plan.md) |
+| 看每条取舍「为什么不是另一个做法」 | `DECISIONS.md`（本地） |
+| 看 254 次提交的田野记录 | `notes/`（本地，未随仓库分发） |
+| 看 CLI 行为的权威口径 | [CLI 交互文档](docs/cli-interaction.md) |
 
 ## 为什么值得看
 
-- **不设绝对分数线**：绝对分只会诱导团队去调 eval，而不是调产品。
-- **评测自己也要被测**：oracle 9/9 全绿、干净 fixture 9/9 全红、人工改坏 solution 后 4/4 判红。
-- **判分隔离**：`grade/` 在 Agent 执行**结束后**才注入，否则判分器会替 Agent 作弊。
+- **不设绝对分数线**：绝对分只会诱导团队去调 eval，而不是调 Agent。
+- **评测自己也要被测**：oracle 9/9 全绿、干净 fixture 9/9 全红、改坏 solution 后 4/4 判红。
+- **先复现，再修，再钉门禁**：没有「修前红、修后绿」记录的修复不算完成。
+- **假绿比红更危险**：会响的失败可以修，不会响的会一路通过门禁。
 
 ## 配套教程
 
 《从零搭建 AI Agent Harness》10 章系列 → https://arixse.github.io/how-to-build-ai-agent-harness/
 （导论 + Loop / Tools / 模型层可靠性 / 上下文与会话 / 供应商抽象 / 安全模型 / 子 Agent 与 Skills / **评测门禁** / 多形态交付）
 
-## 安装
+## 运行这套实验
+
+以下是实验装置的运行方式与操作说明。装置服务于复现，不是项目的目标本身。
+
+### 安装
 
 ```bash
 npm install -g @minipi/mini-pi   # 包名带 scope，命令名不带
@@ -62,7 +85,7 @@ node bin/mini-pi.js              # 免安装试跑（免构建，用项目本地
 > 开发用 pnpm 10.17（由 `packageManager` 固定）。
 > 零运行时依赖：发布物 `bin/mini-pi-cli.cjs` 是 esbuild 打出的自包含单文件。
 
-## 首次配置
+### 首次配置
 
 没有可用凭据时，启动信息会提示「尚未配置模型」。两条命令即可开始：
 
@@ -86,7 +109,7 @@ node bin/mini-pi.js              # 免安装试跑（免构建，用项目本地
 
 字段含义与存储格式见 [cli-config.md](docs/cli-config.md)。
 
-## 常用命令
+### 常用命令
 
 | 命令                                         | 作用                                    |
 | -------------------------------------------- | --------------------------------------- |
@@ -114,7 +137,7 @@ node bin/mini-pi.js              # 免安装试跑（免构建，用项目本地
 也不会把正文铺满终端。`/login` 的 API Key 与 `/model` 的筛选框仍按原样接收字符。
 细节见 [cli-interaction.md](docs/cli-interaction.md) §4。
 
-## 安全模型
+### 安全模型（装置内置）
 
 写文件与执行命令属于危险动作，CLI 默认**逐次询问**，确认时可选
 `y`（本次）、`n`（拒绝）、`a`（本会话全部允许）。高危命令（`rm -rf`、`sudo` 等）
@@ -137,7 +160,7 @@ node bin/mini-pi.js              # 免安装试跑（免构建，用项目本地
 
 详见 [CLI 交互文档](docs/cli-interaction.md) §4.5。
 
-## 数据与隐私
+### 数据与隐私
 
 - **外发内容**：只有模型调用会把你输入的内容、读到的文件片段与工具输出发给当前供应商；
   没有遥测，也不上传会话。
@@ -150,7 +173,7 @@ node bin/mini-pi.js              # 免安装试跑（免构建，用项目本地
 - **模型可见的规则**：`AGENTS.md`（全局与项目）与 Skills 元数据会进入 System Prompt，
   写规则前先确认其中没有不该外发的内容。
 
-## 设计亮点
+### 装置的几个设计取舍
 
 1. **单一事实来源** — 命令清单、只读工具集合、上下文预算各只有一处定义
 2. **流式输出** — 真流式（`stream: true` / `messages.stream()`），模型 token 实时打印
@@ -159,7 +182,7 @@ node bin/mini-pi.js              # 免安装试跑（免构建，用项目本地
 5. **子 Agent 委派** — `task` 工具（默认关闭），成本护栏：墙钟超时、单回合回传上限
 6. **Skills 渐进式披露** — 名称+描述常驻提示词，模型自行判断加载全文
 
-## 工作原理
+### 工作原理
 
 ```
 用户输入 ──▶ repl 分派 ──▶ 斜杠命令（/new /login /model …）
@@ -173,7 +196,7 @@ node bin/mini-pi.js              # 免安装试跑（免构建，用项目本地
                                    └─▶ 模型给出正文 ──▶ 落盘会话 + 回合脚注
 ```
 
-## 环境变量
+### 环境变量
 
 | 变量                          | 作用                                                                                  |
 | ----------------------------- | ------------------------------------------------------------------------------------- |
@@ -182,7 +205,7 @@ node bin/mini-pi.js              # 免安装试跑（免构建，用项目本地
 | `MINI_PI_LOG_LEVEL`         | 诊断日志级别：`debug` / `info` / `warn` / `error`（默认 `info`，写 stderr） |
 | `MINI_PI_SKIP_UPDATE_CHECK` | 跳过启动时的版本检测                                                                  |
 
-## 开发
+### 开发
 
 ```bash
 pnpm typecheck      # tsc --noEmit
@@ -261,7 +284,7 @@ CLI 只在**构建期**用内核（`devDependencies`），它的 `dependencies` 
 | [Session 管理功能](docs/session-management.md)  | 会话存储层实现（目录推导、写盘语义、压缩协议）                               |
 | [多 Agent 实现方案](docs/multi-agent-design.md) | 委派架构与里程碑（已全部落地，口径以技术方案 §3.6 为准）                    |
 | [CLI 交互体验设计稿](docs/cli-ux-design.md)     | 设计稿：目标与原则、分档进度、测试策略（现行格式以 cli-interaction.md 为准） |
-| [产品设计文档](docs/product-design.md)          | 产品愿景与用户目标                                                           |
+| [研究目标与实验装置](docs/product-design.md)     | 这个仓库在回答什么问题、用什么装置回答（原「产品设计文档」，P0 改写）                |
 | [发布到 npm](docs/publishing.md)                | 标签触发的发布流程、包内容、踩过的坑                                         |
 | [Agent 评测方案](docs/eval-plan.md)             | 已落地 v1：回归门、9 条任务集、相对基线、`pnpm eval` 与 CI 接线（含实测记录）  |
 | [Electron 客户端方案](docs/electron-client-plan.md) | 客户端化的分层、里程碑与依赖口径（M0 ~ M6 已全部落地）   |
@@ -270,11 +293,11 @@ CLI 只在**构建期**用内核（`devDependencies`），它的 `dependencies` 
 | [客户端事件流](docs/client-event-stream.md)      | 两条 SSE 的分工：当前 Run 的正文与所有 Run 的控制事件，以及游标、缺口与降级语义 |
 | [客户端多工作区方案](docs/client-multi-workspace.md) | 已落地：宿主池、三层侧栏树、会话寻址与启动恢复（W1 ~ W3 已合入）           |
 | [客户端测试分层](docs/client-testing.md)         | 四层守门禁 + 一层真浏览器按需跑、各自守什么、还缺打包冒烟             |
-| [项目改造方案](docs/repositioning-plan.md)        | 提案（待拍板）。把项目从「产品」还原为「AI 写代码失败模式图鉴」，含九类失败、解法库与分期实施 |
+| [项目改造方案](docs/repositioning-plan.md)        | 定位与改造口径。把项目从「产品」还原为「AI 写代码失败模式图鉴」，含九类失败、解法库与分期实施 |
 
-## 范围
+### 三种运行形态
 
-三种形态可用，共用同一份内核与同一套 HTTP + SSE 契约：
+同一套装置有三种运行形态，共用内核与 HTTP + SSE 契约：
 
 - `mini-pi` —— 终端 REPL；`mini-pi exec "<提问>"` 是它的 headless 形态。
 - `pnpm --filter @minipi/client run dev` —— 在本机 `127.0.0.1:4788` 起
@@ -293,7 +316,7 @@ CLI 只在**构建期**用内核（`devDependencies`），它的 `dependencies` 
 在界面里添加或切换工作区也会更新记忆。取消选择就退出，
 不会悄悄拿启动目录顶替。
 
-## 桌面安装包
+### 可选交付形态：桌面安装包
 
 `pnpm dist:win` / `pnpm dist:mac` 把上面的服务与前端打成系统安装包，
 配置在 `packages/client/electron-builder.yml`，接线由 `tests/desktop-dist.test.ts`
