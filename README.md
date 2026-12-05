@@ -270,6 +270,7 @@ CLI 只在**构建期**用内核（`devDependencies`），它的 `dependencies` 
 | [客户端事件流](docs/client-event-stream.md)      | 两条 SSE 的分工：当前 Run 的正文与所有 Run 的控制事件，以及游标、缺口与降级语义 |
 | [客户端多工作区方案](docs/client-multi-workspace.md) | 已落地：宿主池、三层侧栏树、会话寻址与启动恢复（W1 ~ W3 已合入）           |
 | [客户端测试分层](docs/client-testing.md)         | 四层守门禁 + 一层真浏览器按需跑、各自守什么、还缺打包冒烟             |
+| [项目改造方案](docs/repositioning-plan.md)        | 提案（待拍板）。把项目从「产品」还原为「AI 写代码失败模式图鉴」，含九类失败、解法库与分期实施 |
 
 ## 范围
 
